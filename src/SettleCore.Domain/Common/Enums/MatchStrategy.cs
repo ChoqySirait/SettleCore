@@ -6,5 +6,6 @@ public enum MatchStrategy
     MdrTolerance = 2,
     UniqueCodeVariance = 3,
     BatchSettlement = 4,
-    ManualResolution = 5
+    ManualResolution = 5,
+    PartialSettlement = 6
 }

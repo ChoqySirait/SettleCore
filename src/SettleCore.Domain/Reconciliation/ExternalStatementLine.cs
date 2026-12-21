@@ -72,7 +72,7 @@ public sealed class ExternalStatementLine
 
     public void MarkMatched()
     {
-        if (MatchStatus != StatementMatchStatus.Unmatched)
+        if (MatchStatus is not (StatementMatchStatus.Unmatched or StatementMatchStatus.Disputed))
         {
             throw new InvalidDomainStateException(
                 $"Statement line '{ExternalReference}' cannot be matched from status '{MatchStatus}'.");
