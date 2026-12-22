@@ -9,16 +9,24 @@ namespace SettleCore.Domain.Ledger;
 /// </summary>
 public sealed class JournalEntry
 {
+    private readonly List<JournalLine> _lines = [];
+
     public Guid Id { get; }
     public string ReferenceCode { get; }
     public DateTimeOffset PostedAtUtc { get; }
     public string Description { get; }
     public Guid? ReversesEntryId { get; }
-    public IReadOnlyList<JournalLine> Lines { get; }
+    public IReadOnlyList<JournalLine> Lines => _lines.AsReadOnly();
 
-    public Money TotalDebits { get; }
-    public Money TotalCredits { get; }
+    public Money TotalDebits => SumBySide(EntrySide.Debit);
+    public Money TotalCredits => SumBySide(EntrySide.Credit);
     public bool IsReversal => ReversesEntryId.HasValue;
+
+    private JournalEntry()
+    {
+        ReferenceCode = null!;
+        Description = null!;
+    }
 
     private JournalEntry(
         Guid id,
@@ -26,18 +34,33 @@ public sealed class JournalEntry
         string description,
         DateTimeOffset postedAtUtc,
         Guid? reversesEntryId,
-        IReadOnlyList<JournalLine> lines,
-        Money totalDebits,
-        Money totalCredits)
+        IEnumerable<JournalLine> lines)
     {
         Id = id;
         ReferenceCode = referenceCode;
         Description = description;
         PostedAtUtc = postedAtUtc;
         ReversesEntryId = reversesEntryId;
-        Lines = lines;
-        TotalDebits = totalDebits;
-        TotalCredits = totalCredits;
+        _lines.AddRange(lines);
+    }
+
+    private Money SumBySide(EntrySide side)
+    {
+        if (_lines.Count == 0)
+        {
+            return default;
+        }
+
+        Money total = Money.Zero(_lines[0].Amount.Currency);
+        foreach (JournalLine line in _lines)
+        {
+            if (line.Side == side)
+            {
+                total += line.Amount;
+            }
+        }
+
+        return total;
     }
 
     public static JournalEntry Post(
@@ -130,8 +153,6 @@ public sealed class JournalEntry
             description.Trim(),
             postedAtUtc,
             reversesEntryId,
-            Array.AsReadOnly(lineArray),
-            totalDebits,
-            totalCredits);
+            lineArray);
     }
 }

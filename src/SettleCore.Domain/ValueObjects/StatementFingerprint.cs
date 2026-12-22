@@ -48,5 +48,15 @@ public sealed record StatementFingerprint
         return new StatementFingerprint(Convert.ToHexStringLower(hashBytes));
     }
 
+    public static StatementFingerprint FromExisting(string hash)
+    {
+        if (string.IsNullOrWhiteSpace(hash) || hash.Length != 64)
+        {
+            throw new InvalidDomainStateException("Statement fingerprint hash must be a 64-character SHA-256 hex string.");
+        }
+
+        return new StatementFingerprint(hash.ToLowerInvariant());
+    }
+
     public override string ToString() => Value;
 }

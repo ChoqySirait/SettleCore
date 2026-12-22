@@ -16,6 +16,12 @@ public sealed class ExternalStatementLine
     public StatementMatchStatus MatchStatus { get; private set; }
     public string? DisputeReason { get; private set; }
 
+    private ExternalStatementLine()
+    {
+        ExternalReference = null!;
+        Fingerprint = null!;
+    }
+
     private ExternalStatementLine(
         Guid id,
         PaymentChannel channel,

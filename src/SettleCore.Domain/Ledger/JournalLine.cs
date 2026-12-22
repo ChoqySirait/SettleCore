@@ -11,6 +11,10 @@ public sealed record JournalLine
     public Money Amount { get; }
     public string? Memo { get; }
 
+    private JournalLine()
+    {
+    }
+
     private JournalLine(Guid accountId, EntrySide side, Money amount, string? memo)
     {
         AccountId = accountId;

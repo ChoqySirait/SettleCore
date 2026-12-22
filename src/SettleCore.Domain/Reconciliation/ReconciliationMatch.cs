@@ -8,14 +8,19 @@ public sealed class ReconciliationMatch
 {
     public Guid Id { get; }
     public Guid StatementLineId { get; }
-    public IReadOnlyList<Guid> InvoiceIds { get; }
+    public IReadOnlyList<Guid> InvoiceIds { get; private set; }
     public MatchStrategy Strategy { get; }
     public Money ExpectedGrossTotal { get; }
     public Money ActualSettledAmount { get; }
-    public Money VarianceAmount { get; }
+    public Money VarianceAmount { get; private set; }
     public Guid? JournalEntryId { get; private set; }
     public DateTimeOffset MatchedAtUtc { get; }
     public string? Notes { get; }
+
+    private ReconciliationMatch()
+    {
+        InvoiceIds = [];
+    }
 
     private ReconciliationMatch(
         Guid id,

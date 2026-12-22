@@ -17,6 +17,13 @@ public sealed class Account
         ? EntrySide.Debit
         : EntrySide.Credit;
 
+    private Account()
+    {
+        Code = null!;
+        Name = null!;
+        Currency = null!;
+    }
+
     private Account(Guid id, string code, string name, AccountType type, string currency)
     {
         Id = id;

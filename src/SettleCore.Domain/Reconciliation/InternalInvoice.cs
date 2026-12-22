@@ -17,6 +17,11 @@ public sealed class InternalInvoice
 
     public Money RemainingAmount => GrossAmount - SettledAmount;
 
+    private InternalInvoice()
+    {
+        InvoiceNumber = null!;
+    }
+
     private InternalInvoice(
         Guid id,
         string invoiceNumber,
