@@ -8,8 +8,9 @@ using SettleCore.Domain.ValueObjects;
 
 namespace SettleCore.Infrastructure.Ingestion;
 
-public sealed class JsonStatementParser
+public sealed class JsonStatementParser : IStatementFileParser
 {
+    public string Format => "json";
     private const int MaxRows = 50_000;
 
     private static readonly JsonSerializerOptions JsonOptions = new()

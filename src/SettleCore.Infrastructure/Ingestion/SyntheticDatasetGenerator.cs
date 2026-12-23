@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using SettleCore.Application.Abstractions;
 using SettleCore.Domain.Common.Enums;
 using SettleCore.Domain.Reconciliation;
 using SettleCore.Domain.ValueObjects;
@@ -12,9 +13,15 @@ public sealed record SyntheticDataset(
     string InvoicesCsv,
     string StatementsCsv);
 
-public sealed class SyntheticDatasetGenerator
+public sealed class SyntheticDatasetGenerator : ISyntheticDatasetGenerator
 {
     private const decimal QrisMdrRate = 0.007m;
+
+    public (IReadOnlyList<InternalInvoice> Invoices, IReadOnlyList<ExternalStatementLine> Statements) Generate(int seed = 42)
+    {
+        SyntheticDataset dataset = GenerateRealisticMerchantDataset(seed);
+        return (dataset.Invoices, dataset.Statements);
+    }
 
     public SyntheticDataset GenerateRealisticMerchantDataset(int seed = 42)
     {

@@ -7,8 +7,9 @@ using SettleCore.Domain.ValueObjects;
 
 namespace SettleCore.Infrastructure.Ingestion;
 
-public sealed class CsvInvoiceParser
+public sealed class CsvInvoiceParser : IInvoiceFileParser
 {
+    public string Format => "csv";
     private static readonly string[] RequiredHeaders =
     [
         "InvoiceNumber",

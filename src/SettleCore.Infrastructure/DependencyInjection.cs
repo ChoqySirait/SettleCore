@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SettleCore.Application.Abstractions;
 using SettleCore.Application.Ledger;
 using SettleCore.Application.Reconciliation;
@@ -40,16 +41,23 @@ public static class DependencyInjection
         services.AddScoped<IReconciliationMatchRepository, ReconciliationMatchRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<ChartOfAccountsSeeder>();
+        services.AddScoped<IChartOfAccountsProvider>(sp => sp.GetRequiredService<ChartOfAccountsSeeder>());
 
-        services.AddSingleton<ReconciliationJournalFactory>();
-        services.AddSingleton<ReconciliationEngine>();
-        services.AddSingleton<DisputeResolutionService>();
+        services.TryAddSingleton<ReconciliationJournalFactory>();
+        services.TryAddSingleton<ReconciliationEngine>();
+        services.TryAddSingleton<DisputeResolutionService>();
 
         services.AddSingleton<CsvStatementParser>();
         services.AddSingleton<JsonStatementParser>();
         services.AddSingleton<CsvInvoiceParser>();
         services.AddSingleton<JsonInvoiceParser>();
         services.AddSingleton<SyntheticDatasetGenerator>();
+
+        services.AddSingleton<IStatementFileParser>(sp => sp.GetRequiredService<CsvStatementParser>());
+        services.AddSingleton<IStatementFileParser>(sp => sp.GetRequiredService<JsonStatementParser>());
+        services.AddSingleton<IInvoiceFileParser>(sp => sp.GetRequiredService<CsvInvoiceParser>());
+        services.AddSingleton<IInvoiceFileParser>(sp => sp.GetRequiredService<JsonInvoiceParser>());
+        services.AddSingleton<ISyntheticDatasetGenerator>(sp => sp.GetRequiredService<SyntheticDatasetGenerator>());
 
         return services;
     }

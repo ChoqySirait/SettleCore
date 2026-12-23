@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using SettleCore.Application.Abstractions;
 using SettleCore.Application.Reconciliation.Models;
 using SettleCore.Domain.Common.Enums;
 using SettleCore.Domain.Ledger;
 
 namespace SettleCore.Infrastructure.Persistence.Seeding;
 
-public sealed class ChartOfAccountsSeeder
+public sealed class ChartOfAccountsSeeder : IChartOfAccountsProvider
 {
     public const string CashBankCode = "1010";
     public const string AccountsReceivableCode = "1100";
@@ -28,6 +29,9 @@ public sealed class ChartOfAccountsSeeder
     {
         _dbContext = dbContext;
     }
+
+    public Task<ChartOfAccountsMap> EnsureDefaultChartOfAccountsAsync(CancellationToken cancellationToken = default) =>
+        SeedDefaultIdrAccountsAsync(cancellationToken);
 
     public async Task<ChartOfAccountsMap> SeedDefaultIdrAccountsAsync(CancellationToken cancellationToken = default)
     {

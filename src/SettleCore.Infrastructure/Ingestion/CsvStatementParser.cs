@@ -7,8 +7,9 @@ using SettleCore.Domain.ValueObjects;
 
 namespace SettleCore.Infrastructure.Ingestion;
 
-public sealed class CsvStatementParser
+public sealed class CsvStatementParser : IStatementFileParser
 {
+    public string Format => "csv";
     private static readonly string[] RequiredHeaders =
     [
         "Channel",

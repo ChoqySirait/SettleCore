@@ -38,6 +38,63 @@ public sealed class StatementRepository : IStatementRepository
         return unmatched.AsReadOnly();
     }
 
+    public async Task<IReadOnlyList<ExternalStatementLine>> GetDisputedAsync(CancellationToken cancellationToken = default)
+    {
+        List<ExternalStatementLine> disputed = await _dbContext.ExternalStatementLines
+            .AsNoTracking()
+            .Where(s => s.MatchStatus == StatementMatchStatus.Disputed)
+            .OrderByDescending(s => s.ValueDate)
+            .ToListAsync(cancellationToken);
+
+        return disputed.AsReadOnly();
+    }
+
+    public async Task<IReadOnlyList<ExternalStatementLine>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        List<ExternalStatementLine> all = await _dbContext.ExternalStatementLines
+            .AsNoTracking()
+            .OrderByDescending(s => s.ValueDate)
+            .ToListAsync(cancellationToken);
+
+        return all.AsReadOnly();
+    }
+
+    public async Task<PagedResult<ExternalStatementLine>> GetPagedAsync(
+        StatementMatchStatus? matchStatus,
+        PaymentChannel? channel,
+        StatementDirection? direction,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<ExternalStatementLine> query = _dbContext.ExternalStatementLines.AsNoTracking();
+
+        if (matchStatus.HasValue)
+        {
+            query = query.Where(s => s.MatchStatus == matchStatus.Value);
+        }
+
+        if (channel.HasValue)
+        {
+            query = query.Where(s => s.Channel == channel.Value);
+        }
+
+        if (direction.HasValue)
+        {
+            query = query.Where(s => s.Direction == direction.Value);
+        }
+
+        int totalCount = await query.CountAsync(cancellationToken);
+        List<ExternalStatementLine> items = await query
+            .OrderByDescending(s => s.ValueDate)
+            .ThenBy(s => s.ExternalReference)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<ExternalStatementLine>(items.AsReadOnly(), page, pageSize, totalCount);
+    }
+
     public Task AddRangeAsync(IEnumerable<ExternalStatementLine> lines, CancellationToken cancellationToken = default) =>
         _dbContext.ExternalStatementLines.AddRangeAsync(lines, cancellationToken);
 
