@@ -38,6 +38,12 @@ artifacts/
 *.sqlite
 *.sqlite3
 
+## Frontend (web/)
+web/node_modules/
+web/dist/
+web/.env
+web/.env.local
+
 ## OS Files
 .DS_Store
 Thumbs.db
