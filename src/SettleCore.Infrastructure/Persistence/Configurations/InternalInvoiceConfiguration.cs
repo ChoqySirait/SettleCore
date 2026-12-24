@@ -32,6 +32,9 @@ internal sealed class InternalInvoiceConfiguration : IEntityTypeConfiguration<In
         builder.Property(i => i.IssuedAtUtc)
             .IsRequired();
 
+        builder.Property(i => i.Description)
+            .HasMaxLength(200);
+
         builder.Property(i => i.ResolutionReason)
             .HasMaxLength(500);
 

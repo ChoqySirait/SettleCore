@@ -57,7 +57,7 @@ if (app.Configuration.GetValue<bool>("Database:InitializeOnStartup"))
 }
 
 app.MapHealthEndpoints();
-app.MapDemoEndpoints();
+app.MapDemoEndpoints(app.Environment.IsDevelopment());
 app.MapIngestionEndpoints();
 app.MapReconciliationEndpoints();
 app.MapDisputeEndpoints();

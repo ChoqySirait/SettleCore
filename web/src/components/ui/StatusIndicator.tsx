@@ -1,3 +1,5 @@
+import { formatStatusLabel } from '../../lib/format';
+
 export type StatusTone = 'emerald' | 'amber' | 'rose' | 'zinc';
 
 interface StatusIndicatorProps {
@@ -33,11 +35,12 @@ export function inferStatusTone(status: string): StatusTone {
 
 export function StatusIndicator({ label, tone }: StatusIndicatorProps) {
   const resolvedTone = tone ?? inferStatusTone(label);
+  const displayLabel = formatStatusLabel(label);
 
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-800 whitespace-nowrap">
       <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${TONE_DOT_CLASSES[resolvedTone]}`} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{displayLabel}</span>
     </span>
   );
 }

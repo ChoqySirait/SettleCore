@@ -1,22 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getDisputes, resolveDispute } from '../api/client';
-import type { DisputeQueueItemDto } from '../api/types';
-import { formatCurrency, formatDateOnly, formatUtcTimestamp } from '../utils/formatters';
+import type { DisputeQueueItemDto, ShortfallAccountCode } from '../api/types';
+import {
+  formatChannelLabel,
+  formatCurrency,
+  formatDateOnly,
+  formatLocalTimestamp,
+} from '../lib/format';
 import { buildResolutionJournalPreview } from '../utils/journalPreview';
 import { CopyableMono } from '../components/ui/CopyableMono';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { MoneyCell } from '../components/ui/MoneyCell';
+import { SkeletonTable } from '../components/ui/SkeletonBlock';
 import { StatusIndicator } from '../components/ui/StatusIndicator';
 
 interface DisputesPageProps {
   refreshVersion: number;
   onResolved: () => void;
+  onNotify: (tone: 'neutral' | 'success' | 'error', message: string) => void;
 }
 
-export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) {
+export function DisputesPage({ refreshVersion, onResolved, onNotify }: DisputesPageProps) {
   const [queue, setQueue] = useState<DisputeQueueItemDto[]>([]);
   const [selectedStatementId, setSelectedStatementId] = useState<string | null>(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string>>(new Set());
+  const [shortfallAccountCode, setShortfallAccountCode] = useState<ShortfallAccountCode>('5200');
   const [auditReason, setAuditReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [isResolving, setIsResolving] = useState(false);
@@ -36,6 +44,7 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
           if (!stillExists) {
             setSelectedStatementId(items[0].statement.id);
             setSelectedInvoiceIds(new Set());
+            setShortfallAccountCode('5200');
             setAuditReason('');
           }
         } else {
@@ -69,8 +78,12 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
 
   const preview = useMemo(() => {
     if (!activeItem || selectedInvoiceIds.size === 0) return null;
-    return buildResolutionJournalPreview(selectedExpectedGross, activeItem.statement.amount);
-  }, [activeItem, selectedExpectedGross, selectedInvoiceIds.size]);
+    return buildResolutionJournalPreview(
+      selectedExpectedGross,
+      activeItem.statement.amount,
+      shortfallAccountCode,
+    );
+  }, [activeItem, selectedExpectedGross, selectedInvoiceIds.size, shortfallAccountCode]);
 
   const toggleInvoice = (invoiceId: string) => {
     setSelectedInvoiceIds((prev) => {
@@ -94,11 +107,15 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
     setError(null);
 
     try {
+      const isShortfall = preview !== null && preview.variance < 0;
       await resolveDispute(activeItem.statement.id, {
         invoiceIds: Array.from(selectedInvoiceIds),
         auditReason: auditReason.trim(),
+        shortfallAccountCode: isShortfall ? shortfallAccountCode : undefined,
       });
+      onNotify('success', `Resolved dispute ${activeItem.statement.externalReference} and posted journal.`);
       setSelectedInvoiceIds(new Set());
+      setShortfallAccountCode('5200');
       setAuditReason('');
       onResolved();
     } catch (err) {
@@ -109,16 +126,12 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
   };
 
   if (loading && queue.length === 0) {
-    return (
-      <div className="rounded-md border border-zinc-200 bg-white p-6 text-xs text-zinc-500 font-mono">
-        Loading dispute queue...
-      </div>
-    );
+    return <SkeletonTable rows={6} />;
   }
 
   if (queue.length === 0 && !error) {
     return (
-      <div className="rounded-md border border-zinc-200 bg-white p-8 text-center space-y-1.5">
+      <div className="rounded-md border border-zinc-200 bg-white p-8 text-center">
         <StatusIndicator label="All statement lines reconciled. Zero open disputes." tone="emerald" />
       </div>
     );
@@ -144,6 +157,7 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
                 onClick={() => {
                   setSelectedStatementId(item.statement.id);
                   setSelectedInvoiceIds(new Set());
+                  setShortfallAccountCode('5200');
                   setAuditReason('');
                 }}
                 className={`w-full text-left px-4 py-3 transition-colors border-l-2 ${
@@ -154,7 +168,8 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
               >
                 <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-500">
                   <span>
-                    {item.statement.channel} · {formatDateOnly(item.statement.valueDate)}
+                    {formatChannelLabel(item.statement.channel)} ·{' '}
+                    {formatDateOnly(item.statement.valueDate)}
                   </span>
                   <span className="text-zinc-400">
                     {item.candidateInvoices.length} candidate(s)
@@ -186,7 +201,6 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
           {activeItem && (
             <>
               <div className="space-y-4">
-                {/* Statement Header */}
                 <div className="border-b border-zinc-200 pb-3 flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -195,8 +209,9 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
                       </span>
                       <StatusIndicator label={activeItem.statement.matchStatus} />
                     </div>
-                    <div className="font-mono text-xs text-zinc-500">
-                      {activeItem.statement.channel} · {activeItem.statement.direction} · Value Date{' '}
+                    <div className="font-mono text-xs text-zinc-500" title={activeItem.statement.valueDate}>
+                      {formatChannelLabel(activeItem.statement.channel)} ·{' '}
+                      {activeItem.statement.direction} · Value Date{' '}
                       {formatDateOnly(activeItem.statement.valueDate)}
                     </div>
                     <div>
@@ -266,8 +281,11 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
                                 <td className="py-2 px-3 font-mono text-xs font-medium text-zinc-950">
                                   {cand.invoiceNumber}
                                 </td>
-                                <td className="py-2 px-3 font-mono text-xs text-zinc-500">
-                                  {formatUtcTimestamp(cand.issuedAtUtc).slice(0, 10)}
+                                <td
+                                  className="py-2 px-3 text-xs text-zinc-500 whitespace-nowrap"
+                                  title={cand.issuedAtUtc}
+                                >
+                                  {formatLocalTimestamp(cand.issuedAtUtc)}
                                 </td>
                                 <td className="py-2 px-3 text-right">
                                   <MoneyCell
@@ -291,6 +309,52 @@ export function DisputesPage({ refreshVersion, onResolved }: DisputesPageProps) 
                     </table>
                   </div>
                 </div>
+
+                {/* Shortfall Account Selector (rendered when variance < 0) */}
+                {preview && preview.variance < 0 && (
+                  <div className="rounded border border-zinc-200 bg-white p-3 space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                      Shortfall Account (Debit Allocation)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label
+                        className={`flex items-center gap-2 rounded border px-3 py-2 text-xs cursor-pointer transition-colors ${
+                          shortfallAccountCode === '5200'
+                            ? 'border-zinc-950 bg-zinc-50 font-medium text-zinc-950'
+                            : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="shortfallAccountCode"
+                          value="5200"
+                          checked={shortfallAccountCode === '5200'}
+                          onChange={() => setShortfallAccountCode('5200')}
+                          className="text-zinc-950 focus:ring-zinc-950"
+                        />
+                        <span className="font-mono">5200 · Uncollectible Write-Off Expense</span>
+                      </label>
+
+                      <label
+                        className={`flex items-center gap-2 rounded border px-3 py-2 text-xs cursor-pointer transition-colors ${
+                          shortfallAccountCode === '5100'
+                            ? 'border-zinc-950 bg-zinc-50 font-medium text-zinc-950'
+                            : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="shortfallAccountCode"
+                          value="5100"
+                          checked={shortfallAccountCode === '5100'}
+                          onChange={() => setShortfallAccountCode('5100')}
+                          className="text-zinc-950 focus:ring-zinc-950"
+                        />
+                        <span className="font-mono">5100 · Payment Gateway MDR Expense</span>
+                      </label>
+                    </div>
+                  </div>
+                )}
 
                 {/* Accounting Impact & Live Double-Entry Preview */}
                 {preview && (

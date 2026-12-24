@@ -11,6 +11,7 @@ public sealed class InternalInvoice
     public PaymentChannel Channel { get; }
     public Money GrossAmount { get; }
     public DateTimeOffset IssuedAtUtc { get; }
+    public string? Description { get; }
     public InvoiceStatus Status { get; private set; }
     public Money SettledAmount { get; private set; }
     public string? ResolutionReason { get; private set; }
@@ -27,13 +28,15 @@ public sealed class InternalInvoice
         string invoiceNumber,
         PaymentChannel channel,
         Money grossAmount,
-        DateTimeOffset issuedAtUtc)
+        DateTimeOffset issuedAtUtc,
+        string? description)
     {
         Id = id;
         InvoiceNumber = invoiceNumber;
         Channel = channel;
         GrossAmount = grossAmount;
         IssuedAtUtc = issuedAtUtc;
+        Description = description;
         Status = InvoiceStatus.Unmatched;
         SettledAmount = Money.Zero(grossAmount.Currency);
     }
@@ -42,7 +45,8 @@ public sealed class InternalInvoice
         string invoiceNumber,
         PaymentChannel channel,
         Money grossAmount,
-        DateTimeOffset issuedAtUtc)
+        DateTimeOffset issuedAtUtc,
+        string? description = null)
     {
         if (string.IsNullOrWhiteSpace(invoiceNumber))
         {
@@ -54,12 +58,15 @@ public sealed class InternalInvoice
             throw new InvalidMoneyException("Invoice gross amount must be strictly positive.");
         }
 
+        string? normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+
         return new InternalInvoice(
             Guid.NewGuid(),
             invoiceNumber.Trim(),
             channel,
             grossAmount,
-            issuedAtUtc);
+            issuedAtUtc,
+            normalizedDescription);
     }
 
     public void ApplySettlement(Money settledAmount)

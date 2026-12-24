@@ -17,6 +17,8 @@ export type MatchStrategy =
   | 'ManualResolution'
   | 'PartialSettlement';
 
+export type ShortfallAccountCode = '5100' | '5200';
+
 export interface ProblemDetails {
   type?: string;
   title?: string;
@@ -112,6 +114,7 @@ export interface InternalInvoiceDto {
   issuedAtUtc: string;
   status: InvoiceStatus;
   resolutionReason: string | null;
+  description?: string | null;
 }
 
 export interface ExternalStatementLineDto {
@@ -160,6 +163,7 @@ export interface DisputeQueueItemDto {
 export interface ResolveDisputeRequestDto {
   invoiceIds: string[];
   auditReason: string;
+  shortfallAccountCode?: ShortfallAccountCode;
 }
 
 export interface WriteOffInvoiceRequestDto {

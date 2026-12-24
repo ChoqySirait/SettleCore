@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getHealth,
   getReconciliationSummary,
+  resetDevelopmentData,
   runReconciliation,
   seedDemoData,
 } from './api/client';
 import { OpsLayout, type WorkspaceTab } from './components/layout/OpsLayout';
 import { ErrorBanner } from './components/ui/ErrorBanner';
+import { ToastContainer, type ToastMessage } from './components/ui/ToastContainer';
 import { DisputesPage } from './pages/DisputesPage';
 import { IngestionPage } from './pages/IngestionPage';
 import { LedgerPage } from './pages/LedgerPage';
@@ -15,15 +17,31 @@ import { OverviewPage } from './pages/OverviewPage';
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [focusJournalId, setFocusJournalId] = useState<string | null>(null);
 
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null);
   const [openDisputeCount, setOpenDisputeCount] = useState(0);
+  const [hasTransactions, setHasTransactions] = useState(false);
   const [isLedgerBalanced, setIsLedgerBalanced] = useState<boolean | null>(null);
 
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [isRunningRecon, setIsRunningRecon] = useState(false);
-  const [feedbackStrip, setFeedbackStrip] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<unknown>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const nextToastId = useRef(1);
+
+  const pushToast = useCallback((tone: ToastMessage['tone'], message: string) => {
+    const id = nextToastId.current++;
+    setToasts((prev) => [...prev, { id, tone, message }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const checkHealth = useCallback(async () => {
     try {
@@ -38,6 +56,7 @@ export default function App() {
     try {
       const summary = await getReconciliationSummary();
       setOpenDisputeCount(summary.openDisputeCount);
+      setHasTransactions(summary.totalInvoices > 0 || summary.totalStatements > 0);
       setIsLedgerBalanced(summary.isLedgerBalanced);
     } catch {
       // Errors are surfaced by the active workspace page
@@ -61,8 +80,9 @@ export default function App() {
     setGlobalError(null);
     try {
       const res = await seedDemoData(42);
-      setFeedbackStrip(
-        `Seeded ${res.seededInvoicesCount} invoices & ${res.seededStatementsCount} statements (skipped ${res.skippedDuplicateInvoicesCount} duplicate invoices, ${res.skippedDuplicateStatementsCount} duplicate statements).`,
+      pushToast(
+        'success',
+        `Loaded ${res.seededInvoicesCount} invoices & ${res.seededStatementsCount} statements (skipped ${res.skippedDuplicateInvoicesCount} dup invoices, ${res.skippedDuplicateStatementsCount} dup statements).`,
       );
       triggerRefresh();
     } catch (err) {
@@ -72,13 +92,28 @@ export default function App() {
     }
   };
 
+  const handleResetWorkspace = async () => {
+    setIsResetting(true);
+    setGlobalError(null);
+    try {
+      await resetDevelopmentData();
+      pushToast('neutral', 'Workspace reset complete. Chart of Accounts preserved.');
+      triggerRefresh();
+    } catch (err) {
+      setGlobalError(err);
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   const handleRunReconciliation = async () => {
     setIsRunningRecon(true);
     setGlobalError(null);
     try {
       const res = await runReconciliation();
-      setFeedbackStrip(
-        `Matched: ${res.matchedCount} · Disputed: ${res.disputedCount} · Ignored: ${res.ignoredCount} · Duplicates Skipped: ${res.skippedDuplicatesCount} · Journals Posted: ${res.journalEntriesPosted}`,
+      pushToast(
+        'success',
+        `Matched: ${res.matchedCount} · Disputed: ${res.disputedCount} · Ignored: ${res.ignoredCount} · Journals: ${res.journalEntriesPosted}`,
       );
       triggerRefresh();
     } catch (err) {
@@ -88,55 +123,71 @@ export default function App() {
     }
   };
 
+  const handleInspectJournal = useCallback((journalId: string) => {
+    setFocusJournalId(journalId);
+    setActiveTab('ledger');
+  }, []);
+
   return (
-    <OpsLayout
-      activeTab={activeTab}
-      onSelectTab={setActiveTab}
-      openDisputeCount={openDisputeCount}
-      isLedgerBalanced={isLedgerBalanced}
-      apiHealthy={apiHealthy}
-      onRetryHealth={checkHealth}
-      onSeedDemo={handleSeedDemo}
-      onRunReconciliation={handleRunReconciliation}
-      isSeeding={isSeeding}
-      isRunningRecon={isRunningRecon}
-      feedbackStrip={feedbackStrip}
-      onDismissFeedback={() => setFeedbackStrip(null)}
-    >
-      <ErrorBanner
-        error={globalError as Error | null}
-        onDismiss={() => setGlobalError(null)}
-      />
-
-      {activeTab === 'overview' && (
-        <OverviewPage
-          refreshVersion={refreshVersion}
-          onNavigate={setActiveTab}
-          onSeedDemo={handleSeedDemo}
-          isSeeding={isSeeding}
+    <>
+      <OpsLayout
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        openDisputeCount={openDisputeCount}
+        hasTransactions={hasTransactions}
+        isLedgerBalanced={isLedgerBalanced}
+        apiHealthy={apiHealthy}
+        onRetryHealth={checkHealth}
+        onSeedDemo={handleSeedDemo}
+        onResetWorkspace={handleResetWorkspace}
+        onRunReconciliation={handleRunReconciliation}
+        isSeeding={isSeeding}
+        isResetting={isResetting}
+        isRunningRecon={isRunningRecon}
+      >
+        <ErrorBanner
+          error={globalError as Error | null}
+          onDismiss={() => setGlobalError(null)}
         />
-      )}
 
-      {activeTab === 'ingestion' && (
-        <IngestionPage
-          refreshVersion={refreshVersion}
-          onDataMutated={triggerRefresh}
-        />
-      )}
+        {activeTab === 'overview' && (
+          <OverviewPage
+            refreshVersion={refreshVersion}
+            onNavigate={setActiveTab}
+            onInspectJournal={handleInspectJournal}
+            onSeedDemo={handleSeedDemo}
+            isSeeding={isSeeding}
+          />
+        )}
 
-      {activeTab === 'disputes' && (
-        <DisputesPage
-          refreshVersion={refreshVersion}
-          onResolved={triggerRefresh}
-        />
-      )}
+        {activeTab === 'ingestion' && (
+          <IngestionPage
+            refreshVersion={refreshVersion}
+            onDataMutated={triggerRefresh}
+            onNotify={pushToast}
+          />
+        )}
 
-      {activeTab === 'ledger' && (
-        <LedgerPage
-          refreshVersion={refreshVersion}
-          onMutated={triggerRefresh}
-        />
-      )}
-    </OpsLayout>
+        {activeTab === 'disputes' && (
+          <DisputesPage
+            refreshVersion={refreshVersion}
+            onResolved={triggerRefresh}
+            onNotify={pushToast}
+          />
+        )}
+
+        {activeTab === 'ledger' && (
+          <LedgerPage
+            refreshVersion={refreshVersion}
+            focusJournalId={focusJournalId}
+            onClearFocusJournal={() => setFocusJournalId(null)}
+            onMutated={triggerRefresh}
+            onNotify={pushToast}
+          />
+        )}
+      </OpsLayout>
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+    </>
   );
 }

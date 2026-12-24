@@ -16,7 +16,8 @@ internal static class DtoMappings
         invoice.GrossAmount.Currency,
         invoice.IssuedAtUtc,
         invoice.Status,
-        invoice.ResolutionReason);
+        invoice.ResolutionReason,
+        invoice.Description);
 
     public static ExternalStatementLineDto ToDto(this ExternalStatementLine line) => new(
         line.Id,

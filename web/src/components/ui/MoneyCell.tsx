@@ -1,4 +1,4 @@
-import { formatCurrency } from '../../utils/formatters';
+import { formatMoneyParts } from '../../lib/format';
 
 interface MoneyCellProps {
   amount: number;
@@ -15,21 +15,24 @@ export function MoneyCell({
   mutedZero = true,
   className = '',
 }: MoneyCellProps) {
-  let colorClass = 'text-zinc-950';
+  const { signPrefix, currency: curr, numeric } = formatMoneyParts(amount, currency, { showSign });
 
+  let valueColorClass = 'text-zinc-950';
   if (amount === 0 && mutedZero) {
-    colorClass = 'text-zinc-400';
+    valueColorClass = 'text-zinc-400';
   } else if (showSign) {
     if (amount > 0) {
-      colorClass = 'text-emerald-700';
+      valueColorClass = 'text-emerald-700';
     } else if (amount < 0) {
-      colorClass = 'text-amber-700';
+      valueColorClass = 'text-amber-700';
     }
   }
 
   return (
-    <span className={`font-mono tabular-nums text-right whitespace-nowrap ${colorClass} ${className}`}>
-      {formatCurrency(amount, currency, { showSign })}
+    <span className={`font-mono tabular-nums text-right whitespace-nowrap ${valueColorClass} ${className}`}>
+      {signPrefix && <span>{signPrefix}</span>}
+      <span className="text-[11px] font-normal text-zinc-400 mr-1">{curr}</span>
+      <span>{numeric}</span>
     </span>
   );
 }

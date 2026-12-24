@@ -1,4 +1,4 @@
-import type { EntrySide } from '../api/types';
+import type { EntrySide, ShortfallAccountCode } from '../api/types';
 
 export interface JournalPreviewLine {
   accountName: string;
@@ -17,6 +17,7 @@ export interface JournalPreview {
 export function buildResolutionJournalPreview(
   expectedGross: number,
   actualSettled: number,
+  shortfallAccountCode: ShortfallAccountCode = '5200',
 ): JournalPreview {
   const round2 = (n: number) => Math.round(n * 100) / 100;
   const gross = round2(expectedGross);
@@ -32,8 +33,13 @@ export function buildResolutionJournalPreview(
   ];
 
   if (variance < 0) {
+    const shortfallLabel =
+      shortfallAccountCode === '5100'
+        ? '5100 · Payment Gateway MDR Expense'
+        : '5200 · Uncollectible Write-Off Expense';
+
     lines.push({
-      accountName: '5100 · Payment Gateway MDR Expense',
+      accountName: shortfallLabel,
       side: 'Debit',
       amount: round2(Math.abs(variance)),
     });

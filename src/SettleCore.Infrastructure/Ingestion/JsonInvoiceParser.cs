@@ -76,7 +76,8 @@ public sealed class JsonInvoiceParser : IInvoiceFileParser
                     dto.InvoiceNumber ?? string.Empty,
                     channel,
                     money,
-                    issuedAtUtc);
+                    issuedAtUtc,
+                    dto.Description);
                 validRecords.Add(invoice);
             }
             catch (DomainException ex)
@@ -93,5 +94,6 @@ public sealed class JsonInvoiceParser : IInvoiceFileParser
         string? Channel,
         decimal GrossAmount,
         string? Currency,
-        string? IssuedAtUtc);
+        string? IssuedAtUtc,
+        string? Description = null);
 }

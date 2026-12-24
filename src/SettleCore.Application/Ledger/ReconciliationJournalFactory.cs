@@ -12,7 +12,8 @@ public sealed class ReconciliationJournalFactory
     public JournalEntry CreateSettlementJournal(
         ReconciliationMatch match,
         ChartOfAccountsMap accounts,
-        DateTimeOffset postedAtUtc)
+        DateTimeOffset postedAtUtc,
+        Guid? shortfallExpenseAccountId = null)
     {
         ArgumentNullException.ThrowIfNull(match);
         ArgumentNullException.ThrowIfNull(accounts);
@@ -40,10 +41,15 @@ public sealed class ReconciliationJournalFactory
         }
         else if (match.VarianceAmount.IsNegative)
         {
+            Guid expenseAccountId = shortfallExpenseAccountId ?? accounts.MdrExpenseAccountId;
+            string expenseMemo = expenseAccountId == accounts.WriteOffExpenseAccountId
+                ? "Manual resolution shortfall / write-off"
+                : "Gateway MDR / fee deduction";
+
             lines =
             [
                 JournalLine.Debit(accounts.CashBankAccountId, match.ActualSettledAmount, "Net settlement received"),
-                JournalLine.Debit(accounts.MdrExpenseAccountId, match.VarianceAmount.Abs(), "Gateway MDR / fee deduction"),
+                JournalLine.Debit(expenseAccountId, match.VarianceAmount.Abs(), expenseMemo),
                 JournalLine.Credit(accounts.AccountsReceivableAccountId, match.ExpectedGrossTotal, "Clear gross AR balance")
             ];
         }

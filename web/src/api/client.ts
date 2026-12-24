@@ -93,8 +93,17 @@ export function getHealth(): Promise<HealthResponse> {
   return requestJson<HealthResponse>(buildUrl('/health'));
 }
 
-export function seedDemoData(seed = 42): Promise<DemoSeedResponseDto> {
-  return requestJson<DemoSeedResponseDto>(buildUrl('/api/v1/demo/seed', { seed }), {
+export function seedDemoData(seed = 42, reset = false): Promise<DemoSeedResponseDto> {
+  return requestJson<DemoSeedResponseDto>(
+    buildUrl('/api/v1/demo/seed', { seed, reset: reset ? true : undefined }),
+    {
+      method: 'POST',
+    },
+  );
+}
+
+export function resetDevelopmentData(): Promise<{ status: string; preserved: string }> {
+  return requestJson<{ status: string; preserved: string }>(buildUrl('/api/dev/reset'), {
     method: 'POST',
   });
 }

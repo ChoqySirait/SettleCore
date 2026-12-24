@@ -250,7 +250,8 @@ public sealed class ReconciliationOrchestrator
             invoices,
             request.AuditReason,
             accounts,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            request.ShortfallAccountCode);
 
         await _statementRepository.UpdateAsync(statement, cancellationToken);
         foreach (InternalInvoice invoice in invoices)

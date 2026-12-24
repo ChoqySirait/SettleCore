@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<ChartOfAccountsSeeder>();
         services.AddScoped<IChartOfAccountsProvider>(sp => sp.GetRequiredService<ChartOfAccountsSeeder>());
+        services.AddScoped<IDevDataResetService, DevDataResetService>();
 
         services.TryAddSingleton<ReconciliationJournalFactory>();
         services.TryAddSingleton<ReconciliationEngine>();

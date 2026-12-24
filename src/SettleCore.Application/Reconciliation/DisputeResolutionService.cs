@@ -10,6 +10,9 @@ namespace SettleCore.Application.Reconciliation;
 
 public sealed class DisputeResolutionService
 {
+    public const string DefaultShortfallAccountCode = "5200";
+    public const string MdrShortfallAccountCode = "5100";
+
     private readonly ReconciliationJournalFactory _journalFactory;
 
     public DisputeResolutionService(ReconciliationJournalFactory? journalFactory = null)
@@ -22,11 +25,14 @@ public sealed class DisputeResolutionService
         IReadOnlyCollection<InternalInvoice> invoices,
         string auditReason,
         ChartOfAccountsMap accounts,
-        DateTimeOffset resolvedAtUtc)
+        DateTimeOffset resolvedAtUtc,
+        string? shortfallAccountCode = null)
     {
         ArgumentNullException.ThrowIfNull(statementLine);
         ArgumentNullException.ThrowIfNull(invoices);
         ArgumentNullException.ThrowIfNull(accounts);
+
+        Guid shortfallAccountId = ResolveShortfallAccountId(shortfallAccountCode, accounts);
 
         if (string.IsNullOrWhiteSpace(auditReason))
         {
@@ -83,10 +89,30 @@ public sealed class DisputeResolutionService
             resolvedAtUtc,
             normalizedReason);
 
-        JournalEntry journal = _journalFactory.CreateSettlementJournal(match, accounts, resolvedAtUtc);
+        JournalEntry journal = _journalFactory.CreateSettlementJournal(
+            match,
+            accounts,
+            resolvedAtUtc,
+            shortfallAccountId);
         match.AttachJournalEntry(journal.Id);
 
         return (match, journal);
+    }
+
+    private static Guid ResolveShortfallAccountId(string? shortfallAccountCode, ChartOfAccountsMap accounts)
+    {
+        string normalized = shortfallAccountCode is null
+            ? DefaultShortfallAccountCode
+            : shortfallAccountCode.Trim();
+
+        return normalized switch
+        {
+            DefaultShortfallAccountCode => accounts.WriteOffExpenseAccountId,
+            MdrShortfallAccountCode => accounts.MdrExpenseAccountId,
+            _ => throw new ArgumentException(
+                $"Invalid shortfall account code '{shortfallAccountCode}'. Allowed values are '{MdrShortfallAccountCode}' (Payment Gateway MDR Expense) or '{DefaultShortfallAccountCode}' (Uncollectible Write-Off Expense).",
+                nameof(shortfallAccountCode))
+        };
     }
 
     public JournalEntry ReversePostedJournal(

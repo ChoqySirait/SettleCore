@@ -48,7 +48,8 @@ public sealed record InternalInvoiceDto(
     string Currency,
     DateTimeOffset IssuedAtUtc,
     InvoiceStatus Status,
-    string? ResolutionReason);
+    string? ResolutionReason,
+    string? Description = null);
 
 public sealed record ExternalStatementLineDto(
     Guid Id,
@@ -91,6 +92,7 @@ public sealed record DisputeQueueItemDto(
 
 public sealed record ResolveDisputeRequestDto(
     IReadOnlyList<Guid> InvoiceIds,
-    string AuditReason);
+    string AuditReason,
+    string? ShortfallAccountCode = null);
 
 public sealed record WriteOffInvoiceRequestDto(string Reason);

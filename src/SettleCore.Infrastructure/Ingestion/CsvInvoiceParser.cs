@@ -122,10 +122,14 @@ public sealed class CsvInvoiceParser : IInvoiceFileParser
             return;
         }
 
+        string? description = headerIndex.TryGetValue("Description", out int descIdx) && descIdx < fields.Length
+            ? fields[descIdx].Trim()
+            : null;
+
         try
         {
             Money money = Money.Of(grossAmount, rawCurrency);
-            InternalInvoice invoice = InternalInvoice.Create(invoiceNumber, channel, money, issuedAtUtc);
+            InternalInvoice invoice = InternalInvoice.Create(invoiceNumber, channel, money, issuedAtUtc, description);
             validRecords.Add(invoice);
         }
         catch (DomainException ex)
