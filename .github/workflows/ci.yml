@@ -11,8 +11,23 @@ on:
       - main
 
 jobs:
-  build-and-test:
+  backend:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: settlecore
+          POSTGRES_PASSWORD: settlecore_dev_password
+          POSTGRES_DB: settlecore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U settlecore -d settlecore"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -54,7 +69,7 @@ jobs:
         run: npm ci
 
       - name: Typecheck
-        run: npm run typecheck
+        run: npx tsc --noEmit
 
       - name: Run unit tests
         run: npm run test
